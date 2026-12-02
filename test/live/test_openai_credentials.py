@@ -27,6 +27,15 @@ class TestClientAttribute:
 
         assert config.client.api_key == "test-explicit-key"
 
+    def test_explicit_base_url_reaches_client(self, config_class: Any) -> None:
+        config = config_class(
+            "test-model",
+            api_key="test-explicit-key",
+            base_url="https://custom.example.com/v1",
+        )
+
+        assert str(config.client.base_url).rstrip("/") == "https://custom.example.com/v1"
+
     def test_injected_client_is_reused(self, config_class: Any) -> None:
         client = AsyncOpenAI(api_key="test-injected-key")
 
@@ -42,3 +51,11 @@ def test_client_and_key_conflict(config_class: Any, key: str) -> None:
 
     with pytest.raises(ValueError, match="client.*api_key"):
         config_class("test-model", client=client, api_key=key)
+
+
+@pytest.mark.parametrize("config_class", [*CONFIGS_WITH_CLIENT, OpenAITTSConfig])
+def test_client_and_base_url_conflict(config_class: Any) -> None:
+    client = AsyncOpenAI(api_key="test-injected-key")
+
+    with pytest.raises(ValueError, match="client.*base_url"):
+        config_class("test-model", client=client, base_url="https://custom.example.com/v1")

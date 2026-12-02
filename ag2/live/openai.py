@@ -137,16 +137,20 @@ class InputConfig:
     )
 
 
-def _resolve_client(client: AsyncOpenAI | None, api_key: str | None) -> AsyncOpenAI:
+def _resolve_client(
+    client: AsyncOpenAI | None,
+    api_key: str | None,
+    base_url: str | None = None,
+) -> AsyncOpenAI:
     if client is None:
-        return AsyncOpenAI(api_key=api_key)
-    if api_key is not None:
-        raise ValueError("Pass either client or api_key, not both.")
+        return AsyncOpenAI(api_key=api_key, base_url=base_url)
+    if api_key is not None or base_url is not None:
+        raise ValueError("Pass either client or api_key/base_url, not both.")
     return client
 
 
 class STTConfig(STTConfigProtocol):
-    """OpenAI speech transcription; takes an ``api_key`` or a reusable ``client``."""
+    """OpenAI speech transcription; takes an ``api_key``/``base_url`` or a reusable ``client``."""
 
     def __init__(
         self,
@@ -154,9 +158,10 @@ class STTConfig(STTConfigProtocol):
         *,
         client: AsyncOpenAI | None = None,
         api_key: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.model = model
-        self.client = _resolve_client(client, api_key)
+        self.client = _resolve_client(client, api_key, base_url)
 
     async def transcribe(self, voice: "VoiceInput", context: "Context") -> str:
         stream = await self.client.audio.transcriptions.create(
@@ -177,7 +182,7 @@ class STTConfig(STTConfigProtocol):
 
 
 class STTTranslationConfig(STTConfigProtocol):
-    """OpenAI speech translation; takes an ``api_key`` or a reusable ``client``."""
+    """OpenAI speech translation; takes an ``api_key``/``base_url`` or a reusable ``client``."""
 
     def __init__(
         self,
@@ -185,9 +190,10 @@ class STTTranslationConfig(STTConfigProtocol):
         *,
         client: AsyncOpenAI | None = None,
         api_key: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.model = model
-        self.client = _resolve_client(client, api_key)
+        self.client = _resolve_client(client, api_key, base_url)
 
     async def transcribe(self, voice: "VoiceInput", context: "Context") -> str:
         result = await self.client.audio.translations.create(
@@ -201,7 +207,7 @@ class STTTranslationConfig(STTConfigProtocol):
 
 
 class TTSConfig(TTSConfigProtocol[bytes]):
-    """OpenAI speech synthesis; takes an ``api_key`` or a reusable ``client``."""
+    """OpenAI speech synthesis; takes an ``api_key``/``base_url`` or a reusable ``client``."""
 
     def __init__(
         self,
@@ -209,10 +215,11 @@ class TTSConfig(TTSConfigProtocol[bytes]):
         *,
         client: AsyncOpenAI | None = None,
         api_key: str | None = None,
+        base_url: str | None = None,
         voice: Voice = "alloy",
         speed: float | Omit = omit,
     ) -> None:
-        self._client = _resolve_client(client, api_key)
+        self._client = _resolve_client(client, api_key, base_url)
 
         self._model = model
         self._voice = voice
@@ -251,6 +258,7 @@ class RealTimeConfig(RealtimeConfig):
         session: RealtimeSessionCreateRequestParam | None = None,
         client: AsyncOpenAI | None = None,
         api_key: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.model = model
 
@@ -295,7 +303,7 @@ class RealTimeConfig(RealtimeConfig):
 
         self._session_overrides: RealtimeSessionCreateRequestParam = session or {"type": "realtime"}
 
-        self.client = _resolve_client(client, api_key)
+        self.client = _resolve_client(client, api_key, base_url)
 
     def _build_session(
         self,
